@@ -4,4 +4,4 @@
 - [X] Add knowledge base to db (MPST dataset)
 - [X] Front End
 - [X] Query data from front end
-- [] Gemini API
+- [X] Gemini API

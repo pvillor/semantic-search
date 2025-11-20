@@ -1,47 +1,30 @@
-import { useEffect, useState } from "react";
-import { ChromaClient } from 'chromadb'
+import { useState } from "react";
 
 import { MovieCard } from "./components/movie-card";
+import { useChroma } from "./db/init";
+import { useQuery } from "./db/query";
+import { ErrorIndicator } from "./components/error-indicator";
+
+// const CHROMA_COLLECTION_NAME = 'movies'
+const CHROMA_COLLECTION_NAME = 'movies-gemini'
 
 export function App() {
-  const [chromaCollection, setChromaCollection] = useState(null)
   const [movies, setMovies] = useState([])
-  const [query, setQuery] = useState("")
+  const [query, setQuery] = useState('')
+  const [error, setError] = useState(null)
+  const [collection] = useChroma(CHROMA_COLLECTION_NAME)
 
   async function handleQueryDatabase(event) {
     event.preventDefault()
-    const response =  await chromaCollection.query({
-      queryTexts: [query],
-    })
 
-    const distances = response['distances'][0].map(distance => ((1 - distance) + 1) / 2)
+    // try {
+      const moviesResponse = await useQuery(collection, query)
 
-    setMovies([])
-
-    for (let i = 0; i < response['ids'].length; i++) {
-      setMovies(preMovies => [
-        ...preMovies,
-        {
-          id: response.ids[0][i],
-          distance: distances[i],
-          title: response.metadatas[0][i].title,
-          synopsis: response.metadatas[0][i].synopsis,
-          tags: response.metadatas[0][i].tags.split(", ")
-        }
-      ])
-    }
+      setMovies(moviesResponse)
+    // } catch (error) {
+    //   setError(error.message)
+    // }
   }
-  
-  useEffect(() => {
-    const initializeChroma = async () => {
-      const chromaClient = new ChromaClient()
-      const collection = await chromaClient.getOrCreateCollection({ name: 'movies', space: 'cosine' })
-
-      setChromaCollection(collection)
-    }
-
-    initializeChroma()
-  }, [])
 
   return (
     <main className="h-screen flex flex-col justify-center items-center gap-8 py-10 px-4">
@@ -61,6 +44,12 @@ export function App() {
           Submit
         </button>
       </form>
+
+      {error !== null && (
+        <ErrorIndicator
+          message={error}
+        />
+      )}
 
       <div className="flex-1 flex flex-col gap-1.25 w-xl max-h-full overflow-y-auto">
         {movies.map(movie => (
